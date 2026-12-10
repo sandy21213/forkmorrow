@@ -1,0 +1,26 @@
+{
+  "name": "forkmorrow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forkmorrow — One wallet. Infinite realities. Interactive Solana wallet historical reconstruction & counterfactual simulation.",
+  "packageManager": "pnpm@9.4.1",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "dev": "pnpm -r --parallel --if-present dev",
+    "test": "pnpm --filter @forkmorrow/testing test",
+    "test:browser": "pnpm --filter @forkmorrow/testing test:browser",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "db:push": "pnpm --filter @forkmorrow/database db:push",
+    "db:generate": "pnpm --filter @forkmorrow/database db:generate",
+    "db:seed": "pnpm --filter @forkmorrow/database db:seed",
+    "benchmark": "pnpm --filter @forkmorrow/testing benchmark"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21"
+  }
+}

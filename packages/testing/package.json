@@ -1,0 +1,33 @@
+{
+  "name": "@forkmorrow/testing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:browser": "tsx src/browser-regression.ts",
+    "benchmark": "tsx src/benchmark.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@forkmorrow/analytics": "workspace:*",
+    "@forkmorrow/auth": "workspace:*",
+    "@forkmorrow/coingecko": "workspace:*",
+    "@forkmorrow/ledger": "workspace:*",
+    "@forkmorrow/protocol-adapters": "workspace:*",
+    "@forkmorrow/reconstruction": "workspace:*",
+    "@forkmorrow/simulation": "workspace:*",
+    "@forkmorrow/solana": "workspace:*",
+    "@forkmorrow/valuation": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "bs58": "^6.0.0",
+    "fast-check": "^3.23.1",
+    "playwright-core": "^1.65.2",
+    "tsx": "^4.19.2",
+    "tweetnacl": "^1.0.3",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

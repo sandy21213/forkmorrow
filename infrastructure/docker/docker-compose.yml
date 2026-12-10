@@ -1,0 +1,43 @@
+version: "3.9"
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  svm-engine:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.svm-engine
+    ports:
+      - "4001:4001"
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+    env_file:
+      - ../../.env
+    environment:
+      - SIMULATION_ENGINE_URL=http://svm-engine:4001
+    ports:
+      - "4000:4000"
+    depends_on:
+      - svm-engine
+      - redis
+  worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.worker
+    env_file:
+      - ../../.env
+    depends_on:
+      - redis
+  web:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.web
+    environment:
+      - API_URL=http://api:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api

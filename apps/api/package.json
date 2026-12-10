@@ -1,0 +1,33 @@
+{
+  "name": "@forkmorrow/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@forkmorrow/analytics": "workspace:*",
+    "@forkmorrow/auth": "workspace:*",
+    "@forkmorrow/coingecko": "workspace:*",
+    "@forkmorrow/database": "workspace:*",
+    "@forkmorrow/ledger": "workspace:*",
+    "@forkmorrow/protocol-adapters": "workspace:*",
+    "@forkmorrow/reconstruction": "workspace:*",
+    "@forkmorrow/simulation": "workspace:*",
+    "@forkmorrow/solana": "workspace:*",
+    "@forkmorrow/valuation": "workspace:*",
+    "@hono/node-server": "^1.13.7",
+    "dotenv": "^16.4.7",
+    "hono": "^4.6.14",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

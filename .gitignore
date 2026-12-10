@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.next-test/
+dist/
+build/
+coverage/
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.neon/
+.neon
+.artifacts/
+*.webm
+*.mp4

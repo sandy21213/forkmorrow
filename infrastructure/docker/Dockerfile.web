@@ -1,0 +1,8 @@
+FROM node:22-alpine AS base
+RUN corepack enable && corepack prepare pnpm@9.4.1 --activate
+WORKDIR /app
+COPY . .
+RUN pnpm install --frozen-lockfile || pnpm install
+RUN pnpm --filter @forkmorrow/web build
+EXPOSE 3000
+CMD ["pnpm", "--filter", "@forkmorrow/web", "start"]

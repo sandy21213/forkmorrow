@@ -1,0 +1,8 @@
+FROM node:22-alpine AS base
+RUN corepack enable && corepack prepare pnpm@9.4.1 --activate
+WORKDIR /app
+COPY . .
+RUN pnpm install --frozen-lockfile || pnpm install
+RUN pnpm --filter @forkmorrow/svm-engine build
+EXPOSE 4001
+CMD ["node", "services/svm-engine/dist/index.js"]

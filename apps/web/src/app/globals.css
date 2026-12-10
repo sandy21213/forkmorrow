@@ -1,0 +1,169 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+html.dark {
+  --fm-page: #080B10;
+  --fm-panel: #1A2029;
+  --fm-elevated: #222936;
+  --fm-ink: #EDEDE4;
+  --fm-muted: #9BA3B0;
+  --fm-divider: #2B3340;
+  --fm-focus: #BDFF69;
+  --fm-selected: #BDFF69;
+  --fm-recorded: #EDEDE4;
+  --fm-alt: #8C80FF;
+  --fm-conflict: #FF7657;
+  --fm-accent-ink-lime: #BDFF69;
+  --fm-accent-ink-iris: #A59BFF;
+  --fm-accent-ink-solar: #FF7657;
+  --fm-bg: var(--fm-page);
+  --fm-surface: var(--fm-panel);
+  --fm-text: var(--fm-ink);
+  --fm-border: var(--fm-divider);
+  --background: var(--fm-page);
+  --surface: var(--fm-panel);
+  --foreground: var(--fm-ink);
+  color-scheme: dark;
+}
+
+html.light {
+  --fm-page: #EDEDE4;
+  --fm-panel: #F7F6F0;
+  --fm-elevated: #FFFFFF;
+  --fm-ink: #080B10;
+  --fm-muted: #4A5260;
+  --fm-divider: #C9C7BA;
+  --fm-focus: #4338CA;
+  --fm-selected: #BDFF69;
+  --fm-recorded: #080B10;
+  --fm-alt: #4338CA;
+  --fm-conflict: #B43218;
+  --fm-accent-ink-lime: #2B5E00;
+  --fm-accent-ink-iris: #4338CA;
+  --fm-accent-ink-solar: #B43218;
+  --fm-bg: var(--fm-page);
+  --fm-surface: var(--fm-panel);
+  --fm-text: var(--fm-ink);
+  --fm-border: var(--fm-divider);
+  --background: var(--fm-page);
+  --surface: var(--fm-panel);
+  --foreground: var(--fm-ink);
+  color-scheme: light;
+}
+
+/* Light-mode compatibility layer for legacy hard-coded hex classes on secondary routes */
+html.light .bg-\[\#080B10\],
+html.light .bg-\[\#101018\],
+html.light .bg-obsidian {
+  background-color: var(--fm-page) !important;
+  color: var(--fm-ink) !important;
+}
+
+html.light .bg-\[\#1A2029\],
+html.light .bg-\[\#1C1C2A\],
+html.light .bg-graphite {
+  background-color: var(--fm-elevated) !important;
+  color: var(--fm-ink) !important;
+}
+
+html.light .text-\[\#EDEDE4\],
+html.light .text-\[\#FAF8F0\],
+html.light .text-porcelain,
+html.light .text-bone {
+  color: var(--fm-ink) !important;
+}
+
+html.light .text-\[\#89919E\],
+html.light .text-\[\#B4B6C8\],
+html.light .text-slateMuted,
+html.light .text-mutedSilver {
+  color: var(--fm-muted) !important;
+}
+
+html.light .border-\[\#2B3340\],
+html.light .border-\[\#34354A\],
+html.light .border-white\/10,
+html.light .border-white\/15 {
+  border-color: var(--fm-divider) !important;
+}
+
+html.light .text-\[\#BDFF69\],
+html.light .text-\[\#63FF9D\],
+html.light .text-mint,
+html.light .text-acidLime {
+  color: var(--fm-accent-ink-lime) !important;
+}
+
+html.light .text-\[\#8C80FF\],
+html.light .text-\[\#AC8AFF\],
+html.light .text-aurora,
+html.light .text-iris {
+  color: var(--fm-accent-ink-iris) !important;
+}
+
+html.light .text-\[\#FF7657\],
+html.light .text-\[\#FFAA55\],
+html.light .text-solar {
+  color: var(--fm-accent-ink-solar) !important;
+}
+
+/* Preserve dark ink on bright solid fills in both themes */
+html.light .bg-\[\#BDFF69\],
+html.light .bg-\[\#63FF9D\],
+html.light .bg-\[\#8C80FF\],
+html.light .bg-\[\#AC8AFF\],
+html.light .bg-\[\#FF7657\],
+html.light .bg-\[\#FFAA55\] {
+  color: #080B10 !important;
+}
+
+body {
+  background-color: var(--fm-page);
+  color: var(--fm-ink);
+  font-feature-settings: "ss01", "cv02", "cv03";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fm-focus);
+  outline-offset: 2px;
+}
+
+/* Flat Architectural Dot Grid (Zero CSS Gradients) */
+.fm-dot-bg {
+  background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='2' cy='2' r='1' fill='%232B3340' fill-opacity='0.55'/%3E%3C/svg%3E");
+}
+
+html.light .fm-dot-bg {
+  background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='2' cy='2' r='1' fill='%23B8B6A8' fill-opacity='0.55'/%3E%3C/svg%3E");
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-slow {
+  animation: spinSlow 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin-slow {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

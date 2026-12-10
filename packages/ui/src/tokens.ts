@@ -1,0 +1,53 @@
+export const FORKMORROW_TOKENS = {
+  colors: {
+    obsidian: '#080B10',
+    bone: '#EDEDE4',
+    acidLime: '#BDFF69',
+    iris: '#8C80FF',
+    solar: '#FF7657',
+    graphite: '#1A2029',
+    mutedSilver: '#89919E',
+    border: '#2B3340',
+    // Legacy aliases mapped to the Obsidian / Bone / Acid Lime / Iris / Solar / Graphite system
+    ink: '#080B10',
+    carbon: '#1A2029',
+    chalk: '#EDEDE4',
+    porcelain: '#EDEDE4',
+    muted: '#89919E',
+    mutedSlate: '#89919E',
+    acidMint: '#BDFF69',
+    electricMint: '#BDFF69',
+    electricLilac: '#8C80FF',
+    auroraViolet: '#8C80FF',
+    hotPink: '#FF7657',
+    tangerine: '#FF7657',
+    iceBlue: '#8C80FF',
+    error: '#FF7657',
+  },
+  evidenceLabels: {
+    VERIFIED_HISTORICAL_STATE: {
+      label: 'Verified Historical State',
+      short: 'VERIFIED',
+      symbol: '✓',
+      description: 'Reconstructed from authoritative Solana mainnet blockchain records.',
+    },
+    HISTORICALLY_EXECUTED_SIMULATION: {
+      label: 'Historically Executed Simulation',
+      short: 'SVM EXEC',
+      symbol: '◆',
+      description: 'Counterfactual executed against historical account state and program binaries.',
+    },
+    MARKET_BASED_SIMULATION: {
+      label: 'Market-Based Simulation',
+      short: 'MARKET MODEL',
+      symbol: '≈',
+      description: 'Estimated outcome derived from historical CoinGecko market & pool data.',
+    },
+    ILLUSTRATIVE_DEMO: {
+      label: 'Original example',
+      short: 'EXAMPLE',
+      symbol: '◈',
+      description: 'Curated illustrative scenario with representative Solana swap math.',
+    },
+  },
+} as const;

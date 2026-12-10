@@ -1,0 +1,1010 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum EvidenceLevel {
+  VERIFIED_HISTORICAL_STATE
+  HISTORICALLY_EXECUTED_SIMULATION
+  MARKET_BASED_SIMULATION
+  ILLUSTRATIVE_DEMO
+}
+
+enum ContinuationPolicy {
+  STRICT_REPLAY
+  PROPORTIONAL_REPLAY
+  INTENT_BASED_REPLAY
+  HOLD_AFTER_FORK
+  MANUAL_TIMELINE
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+  CANCELLED
+  DEAD_LETTER
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String   @id @default(cuid())
+  primaryWallet String?  @unique
+  displayName   String?
+  role          UserRole @default(USER)
+  preferences   Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  walletOwnerships  WalletOwnership[]
+  watchedWallets    WatchedWallet[]
+  sessions          Session[]
+  universes         Universe[]
+  ghostWallets      GhostWallet[]
+  replayAttempts    ReplayAttempt[]
+  friendChallenges  FriendChallenge[]
+  futureCapsules    FutureCapsule[]
+  achievements      Achievement[]
+  weeklyStories     WeeklyStory[]
+  notifications     Notification[]
+  subscriptions     Subscription[]
+  usageCounters     UsageCounter[]
+  analyticsEvents   AnalyticsEvent[]
+  moderationReports ModerationReport[]
+  auditLogs         AuditLog[]
+}
+
+model Wallet {
+  id              String   @id @default(cuid())
+  address         String
+  network         String   @default("mainnet-beta")
+  label           String?
+  isDemo          Boolean  @default(false)
+  lastSyncedSlot  BigInt?
+  firstSeenSlot   BigInt?
+  completenessPct Decimal  @default(0) @db.Decimal(5, 2)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  ownerships           WalletOwnership[]
+  watchedBy            WatchedWallet[]
+  tokenAccounts        TokenAccount[]
+  transactions         HistoricalTransaction[]
+  ledgerEvents         LedgerEvent[]
+  checkpoints          LedgerCheckpoint[]
+  protocolPositions    ProtocolPosition[]
+  reconstructionJobs   ReconstructionJob[]
+  reconciliationResults ReconciliationResult[]
+  universes            Universe[]
+  ghostWallets         GhostWallet[]
+  weeklyStories        WeeklyStory[]
+
+  @@unique([address, network])
+  @@index([address])
+}
+
+model WalletOwnership {
+  id         String    @id @default(cuid())
+  userId     String
+  walletId   String
+  nickname   String?
+  verifiedAt DateTime  @default(now())
+  unlinkedAt DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, walletId])
+}
+
+model WatchedWallet {
+  id             String   @id @default(cuid())
+  userId         String?
+  guestSessionId String?
+  walletId       String
+  nickname       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user   User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, walletId])
+  @@unique([guestSessionId, walletId])
+  @@index([userId])
+  @@index([guestSessionId])
+}
+
+model WalletChallenge {
+  id           String    @id @default(cuid())
+  address      String
+  nonce        String    @unique
+  domain       String
+  message      String
+  purpose      String    @default("SIGN_IN")
+  targetUserId String?
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([address, expiresAt])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  userAgent String?
+  ipHash    String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model HistoricalTransaction {
+  id                  String   @id @default(cuid())
+  walletId            String
+  signature           String
+  network             String   @default("mainnet-beta")
+  slot                BigInt
+  txIndex             Int      @default(0)
+  blockTime           DateTime?
+  succeeded           Boolean
+  feeLamports         BigInt
+  priorityFeeLamports BigInt   @default(0)
+  computeUnits        Int?
+  version             String   @default("legacy")
+  classification      String   @default("UNKNOWN")
+  protocolSlug        String?
+  summary             String?
+  rawJson             Json
+  sourceProvider      String
+  createdAt           DateTime @default(now())
+
+  wallet       Wallet                   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  instructions TransactionInstruction[]
+  accounts     TransactionAccount[]
+  ledgerEvents LedgerEvent[]
+
+  @@unique([walletId, signature])
+  @@index([walletId, slot, txIndex])
+  @@index([signature])
+}
+
+model TransactionInstruction {
+  id            String  @id @default(cuid())
+  transactionId String
+  ixIndex       Int
+  innerIxIndex  Int     @default(-1)
+  programId     String
+  instructionName String?
+  decodedJson   Json?
+  rawDataBase58 String?
+
+  transaction HistoricalTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId, ixIndex, innerIxIndex])
+  @@index([programId])
+}
+
+model TransactionAccount {
+  id               String  @id @default(cuid())
+  transactionId    String
+  accountIndex     Int
+  pubkey           String
+  isSigner         Boolean @default(false)
+  isWritable       Boolean @default(false)
+  isWalletOwned    Boolean @default(false)
+  preLamports      BigInt
+  postLamports     BigInt
+
+  transaction HistoricalTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId, accountIndex])
+  @@index([pubkey])
+}
+
+model Token {
+  id               String    @id @default(cuid())
+  network          String    @default("solana")
+  mintAddress      String    @unique
+  symbol           String?
+  name             String?
+  decimals         Int
+  logoUri          String?
+  coingeckoId      String?
+  isToken2022      Boolean   @default(false)
+  firstSeenAt      DateTime?
+  isLongTail       Boolean   @default(false)
+  metadataJson     Json?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tokenAccounts      TokenAccount[]
+  marketPrices       MarketPrice[]
+  marketCandles      MarketCandle[]
+  liquiditySnapshots LiquiditySnapshot[]
+
+  @@index([network, mintAddress])
+}
+
+model TokenAccount {
+  id          String   @id @default(cuid())
+  walletId    String
+  tokenId     String?
+  address     String
+  mintAddress String
+  owner       String
+  isAta       Boolean  @default(true)
+  isClosed    Boolean  @default(false)
+  openedSlot  BigInt?
+  closedSlot  BigInt?
+  latestAmount String  @default("0")
+  updatedAt   DateTime @updatedAt
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  token  Token? @relation(fields: [tokenId], references: [id])
+
+  @@unique([walletId, address])
+  @@index([walletId, mintAddress])
+}
+
+model HistoricalAccountState {
+  id             String   @id @default(cuid())
+  network        String   @default("mainnet-beta")
+  accountAddress String
+  slot           BigInt
+  ownerProgram   String
+  lamports       BigInt
+  executable     Boolean  @default(false)
+  dataBase64     String?
+  dataHash       String
+  sourceProvider String
+  retrievedAt    DateTime @default(now())
+
+  @@unique([network, accountAddress, slot])
+  @@index([accountAddress, slot])
+}
+
+model LedgerEvent {
+  id            String        @id @default(cuid())
+  walletId      String
+  transactionId String?
+  network       String        @default("mainnet-beta")
+  slot          BigInt
+  txIndex       Int
+  ixIndex       Int
+  innerIxIndex  Int           @default(-1)
+  blockTime     DateTime?
+  eventType     String
+  mintAddress   String
+  amountBase    String
+  direction     String
+  counterparty  String?
+  protocolSlug  String?
+  evidenceLevel EvidenceLevel @default(VERIFIED_HISTORICAL_STATE)
+  metadata      Json?
+  createdAt     DateTime      @default(now())
+
+  wallet      Wallet                 @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  transaction HistoricalTransaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([walletId, slot, txIndex, ixIndex, innerIxIndex])
+  @@index([walletId, mintAddress])
+}
+
+model LedgerCheckpoint {
+  id                    String   @id @default(cuid())
+  walletId              String
+  network               String   @default("mainnet-beta")
+  slot                  BigInt
+  txIndex               Int      @default(0)
+  blockTime             DateTime?
+  balancesJson          Json
+  positionsJson         Json
+  liabilitiesJson       Json
+  evidenceSummaryJson   Json
+  reconstructionVersion String
+  stateHash             String
+  completenessStatus    String
+  createdAt             DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, slot, txIndex])
+  @@index([stateHash])
+}
+
+model Protocol {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  category     String
+  programIds   String[]
+  website      String?
+  createdAt    DateTime @default(now())
+
+  versions      ProtocolVersion[]
+  positions     ProtocolPosition[]
+  adapterStatus ProtocolAdapterStatus?
+}
+
+model ProtocolVersion {
+  id            String   @id @default(cuid())
+  protocolId    String
+  version       String
+  programId     String
+  minSlot       BigInt?
+  maxSlot       BigInt?
+  programHash   String?
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  protocol Protocol @relation(fields: [protocolId], references: [id], onDelete: Cascade)
+
+  @@unique([protocolId, version, programId])
+}
+
+model ProtocolPosition {
+  id           String   @id @default(cuid())
+  walletId     String
+  protocolId   String
+  positionKey  String
+  positionType String
+  status       String   @default("ACTIVE")
+  assetsJson   Json
+  debtJson     Json?
+  openedSlot   BigInt?
+  closedSlot   BigInt?
+  updatedAt    DateTime @updatedAt
+
+  wallet   Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  protocol Protocol @relation(fields: [protocolId], references: [id], onDelete: Cascade)
+
+  @@unique([walletId, positionKey])
+}
+
+model ProtocolAdapterStatus {
+  id                    String   @id @default(cuid())
+  protocolId            String   @unique
+  adapterVersion        String
+  enabled               Boolean  @default(true)
+  decodeSupport         String
+  simulationSupport     String
+  historicalStateSupport String
+  lastVerifiedAt        DateTime @default(now())
+
+  protocol Protocol @relation(fields: [protocolId], references: [id], onDelete: Cascade)
+}
+
+model MarketPrice {
+  id              String   @id @default(cuid())
+  tokenId         String?
+  mintAddress     String
+  network         String   @default("solana")
+  currency        String   @default("usd")
+  price           Decimal  @db.Decimal(30, 12)
+  timestamp       DateTime
+  granularity     String
+  valuationMethod String
+  sourceEndpoint  String
+  poolAddress     String?
+  confidence      Decimal  @default(1) @db.Decimal(5, 4)
+  isAvailable     Boolean  @default(true)
+  retrievedAt     DateTime @default(now())
+
+  token Token? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+
+  @@index([mintAddress, timestamp, currency])
+  @@index([tokenId, timestamp])
+}
+
+model MarketCandle {
+  id          String   @id @default(cuid())
+  tokenId     String?
+  mintAddress String
+  poolAddress String?
+  timeframe   String
+  timestamp   DateTime
+  open        Decimal  @db.Decimal(30, 12)
+  high        Decimal  @db.Decimal(30, 12)
+  low         Decimal  @db.Decimal(30, 12)
+  close       Decimal  @db.Decimal(30, 12)
+  volumeUsd   Decimal  @db.Decimal(30, 6)
+  source      String   @default("coingecko")
+
+  token Token? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+
+  @@unique([mintAddress, timeframe, timestamp, poolAddress])
+  @@index([mintAddress, timeframe, timestamp])
+}
+
+model LiquiditySnapshot {
+  id           String   @id @default(cuid())
+  tokenId      String?
+  poolAddress  String
+  dexSlug      String
+  baseMint     String
+  quoteMint    String
+  reserveBase  String
+  reserveQuote String
+  reserveUsd   Decimal  @db.Decimal(30, 6)
+  feeBps       Int      @default(30)
+  timestamp    DateTime
+  source       String   @default("coingecko")
+
+  token Token? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+
+  @@index([poolAddress, timestamp])
+  @@index([baseMint, quoteMint, timestamp])
+}
+
+model ReconstructionJob {
+  id               String    @id @default(cuid())
+  walletId         String
+  status           JobStatus @default(PENDING)
+  progressPct      Int       @default(0)
+  stage            String    @default("QUEUED")
+  txProcessed      Int       @default(0)
+  txTotalEstimate  Int?
+  cursorToken      String?
+  errorMessage     String?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, status])
+}
+
+model ForkOperation {
+  id               String    @id @default(cuid())
+  operationKey     String    @unique
+  userId           String?
+  guestSessionId   String?
+  walletAddress    String
+  network          String    @default("mainnet-beta")
+  selectedSignature String
+  selectedEventIdentity String?
+  mode             String    @default("SKIP")
+  continuationPolicy String  @default("SKIP_IF_INSUFFICIENT")
+  windowSignaturesJson Json?
+  name             String?
+  status           String    @default("PENDING") // PENDING | RUNNING | SUCCEEDED | FAILED | CANCELLED
+  stage            String    @default("QUEUED")  // QUEUED | CHECKING_WINDOW | FETCHING_HISTORY | SIMULATING | PERSISTING | COMPLETED | FAILED | CANCELLED
+  pagesChecked     Int       @default(0)
+  txCount          Int       @default(0)
+  errorCode        String?
+  errorMessage     String?
+  missingMintsJson Json?
+  retryable           Boolean   @default(true)
+  decisionPayloadJson Json?
+  pausedConflictJson  Json?
+  resultUniverseId    String?
+  resultBranchId      String?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([guestSessionId, createdAt])
+  @@index([walletAddress, status])
+}
+
+model ReconstructionEvidence {
+  id             String   @id @default(cuid())
+  walletId       String
+  signature      String
+  sourceProvider String
+  evidenceType   String
+  payloadHash    String
+  rawPayload     Json
+  createdAt      DateTime @default(now())
+
+  @@index([walletId, signature])
+}
+
+model ReconciliationResult {
+  id                   String   @id @default(cuid())
+  walletId             String
+  slot                 BigInt
+  status               String
+  matchedMints         Int
+  discrepancyCount     Int
+  discrepanciesJson    Json
+  checkedAt            DateTime @default(now())
+
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@index([walletId, checkedAt])
+}
+
+model Universe {
+  id                   String   @id @default(cuid())
+  userId               String?
+  guestSessionId       String?
+  walletId             String
+  name                 String
+  description          String?
+  isPublic             Boolean  @default(false)
+  isIllustrative       Boolean  @default(false)
+  shareSlug            String?  @unique
+  sourceUniverseId     String?
+  privacyRedactionJson Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user     User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  wallet   Wallet           @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  branches UniverseBranch[]
+
+  @@index([walletId])
+  @@index([userId])
+  @@index([guestSessionId])
+}
+
+model UniverseBranch {
+  id                  String             @id @default(cuid())
+  universeId          String
+  parentBranchId      String?
+  name                String
+  forkSlot            BigInt?
+  forkSignature       String?
+  forkEventIdentity   String?
+  idempotencyKey      String?            @unique
+  initialBalancesJson Json?
+  continuationPolicy  ContinuationPolicy @default(STRICT_REPLAY)
+  evidenceLevel       EvidenceLevel      @default(MARKET_BASED_SIMULATION)
+  isBaseline          Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  universe       Universe             @relation(fields: [universeId], references: [id], onDelete: Cascade)
+  parentBranch   UniverseBranch?      @relation("BranchTree", fields: [parentBranchId], references: [id], onDelete: SetNull)
+  childBranches  UniverseBranch[]     @relation("BranchTree")
+  events         TimelineEvent[]
+  dependencies   TimelineDependency[]
+  simulationRuns SimulationRun[]
+
+  @@index([universeId])
+}
+
+model TimelineEvent {
+  id                 String        @id @default(cuid())
+  branchId           String
+  sequenceIndex      Int
+  slot               BigInt
+  blockTime          DateTime?
+  originalSignature  String?
+  eventIdentity      String?
+  actionType         String
+  protocolSlug       String?
+  status             String        @default("EXECUTED")
+  evidenceLevel      EvidenceLevel @default(MARKET_BASED_SIMULATION)
+  inputAssetsJson    Json
+  outputAssetsJson   Json
+  decimalsByMintJson Json?
+  feeLamports        BigInt        @default(0)
+  valuationUsd       Decimal?      @db.Decimal(30, 6)
+  notes              String?
+  isModified         Boolean       @default(false)
+
+  branch           UniverseBranch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  outgoingDeps     TimelineDependency[] @relation("SourceEvent")
+  incomingDeps     TimelineDependency[] @relation("TargetEvent")
+
+  @@index([branchId, sequenceIndex])
+}
+
+model TimelineDependency {
+  id            String  @id @default(cuid())
+  branchId      String
+  sourceEventId String
+  targetEventId String
+  dependencyType String
+  mintAddress   String?
+  isSatisfied   Boolean @default(true)
+  resolution    String?
+
+  branch      UniverseBranch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  sourceEvent TimelineEvent  @relation("SourceEvent", fields: [sourceEventId], references: [id], onDelete: Cascade)
+  targetEvent TimelineEvent  @relation("TargetEvent", fields: [targetEventId], references: [id], onDelete: Cascade)
+
+  @@index([branchId])
+}
+
+model SimulationRun {
+  id           String    @id @default(cuid())
+  branchId     String
+  status       JobStatus @default(PENDING)
+  progressPct  Int       @default(0)
+  durationMs   Int?
+  errorMessage String?
+  createdAt    DateTime  @default(now())
+  completedAt  DateTime?
+
+  branch   UniverseBranch      @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  manifest SimulationManifest?
+  result   SimulationResult?
+  warnings SimulationWarning[]
+
+  @@index([branchId, status])
+}
+
+model SimulationManifest {
+  id                   String             @id @default(cuid())
+  simulationRunId      String             @unique
+  startingStateHash    String
+  resultingStateHash   String
+  continuationPolicy   ContinuationPolicy
+  executionMode        EvidenceLevel
+  engineVersion        String
+  protocolModelVersion String
+  priceReferencesJson  Json
+  assumptionsJson      Json
+  modifiedEventsJson   Json
+  createdAt            DateTime           @default(now())
+
+  simulationRun SimulationRun @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+}
+
+model SimulationResult {
+  id                   String        @id @default(cuid())
+  simulationRunId      String        @unique
+  evidenceLevel        EvidenceLevel
+  finalBalancesJson    Json
+  netValueUsd          Decimal?      @db.Decimal(30, 6)
+  externalInflowsUsd   Decimal       @default(0) @db.Decimal(30, 6)
+  externalOutflowsUsd  Decimal       @default(0) @db.Decimal(30, 6)
+  totalFeesSol         Decimal       @default(0) @db.Decimal(20, 9)
+  realizedDeltaUsd     Decimal?      @db.Decimal(30, 6)
+  unrealizedDeltaUsd   Decimal?      @db.Decimal(30, 6)
+  skippedEventsCount   Int           @default(0)
+  failedEventsCount    Int           @default(0)
+  unvaluedAssetsCount  Int           @default(0)
+  confidenceScore      Decimal       @default(0.8) @db.Decimal(5, 4)
+  summaryJson          Json
+  createdAt            DateTime      @default(now())
+
+  simulationRun SimulationRun @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+}
+
+model SimulationWarning {
+  id              String   @id @default(cuid())
+  simulationRunId String
+  severity        String
+  code            String
+  message         String
+  affectedEventId String?
+  createdAt       DateTime @default(now())
+
+  simulationRun SimulationRun @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+
+  @@index([simulationRunId])
+}
+
+model GhostWallet {
+  id             String   @id @default(cuid())
+  userId         String?
+  guestSessionId String?
+  sourceWalletId String
+  name           String
+  policy         String   @default("MIRROR_SUPPORTED")
+  status         String   @default("ACTIVE")
+  snapshotSlot   BigInt?
+  balancesJson   Json
+  rulesJson      Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sourceWallet Wallet @relation(fields: [sourceWalletId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([guestSessionId])
+}
+
+model ReplayScenario {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  title            String
+  category         String
+  difficulty       String   @default("INTERMEDIATE")
+  isDaily          Boolean  @default(false)
+  isPublic         Boolean  @default(true)
+  decisionTime     DateTime
+  revealTime       DateTime
+  cutoffContextJson Json
+  hiddenOutcomeJson Json
+  availableActions Json
+  explanationMd    String
+  createdByUserId  String?
+  createdAt        DateTime @default(now())
+
+  attempts   ReplayAttempt[]
+  challenges FriendChallenge[]
+
+  @@index([category, isDaily])
+}
+
+model ReplayAttempt {
+  id               String   @id @default(cuid())
+  scenarioId       String
+  challengeId      String?
+  userId           String?
+  guestSessionId   String?
+  chosenAction     Json
+  reasoning        String?
+  outcomeSummary   Json
+  educationalScore Int      @default(0)
+  completedAt      DateTime @default(now())
+
+  scenario  ReplayScenario   @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  challenge FriendChallenge? @relation(fields: [challengeId], references: [id], onDelete: SetNull)
+  user      User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([scenarioId])
+  @@index([challengeId])
+  @@index([userId])
+}
+
+model FriendChallenge {
+  id             String    @id @default(cuid())
+  scenarioId     String
+  creatorUserId  String?
+  shareCode      String    @unique
+  title          String
+  hideBalances   Boolean   @default(true)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  scenario ReplayScenario  @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  creator  User?           @relation(fields: [creatorUserId], references: [id], onDelete: SetNull)
+  attempts ReplayAttempt[]
+}
+
+model FutureCapsule {
+  id                 String    @id @default(cuid())
+  userId             String?
+  guestSessionId     String?
+  title              String
+  selectedAssetsJson Json
+  hypotheticalAction String
+  reasoning          String
+  marketContextJson  Json
+  revealAt           DateTime
+  revealedAt         DateTime?
+  revealOutcomeJson  Json?
+  isPublic           Boolean   @default(false)
+  saltHex            String
+  commitmentHash     String
+  createdAt          DateTime  @default(now())
+
+  user       User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  commitment OnchainCommitment?
+
+  @@index([userId, revealAt])
+  @@index([guestSessionId])
+}
+
+model OnchainCommitment {
+  id             String   @id @default(cuid())
+  capsuleId      String   @unique
+  network        String   @default("devnet")
+  signature      String?
+  memoPayload    String
+  commitmentHash String
+  status         String   @default("PREPARED")
+  createdAt      DateTime @default(now())
+
+  capsule FutureCapsule @relation(fields: [capsuleId], references: [id], onDelete: Cascade)
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  userId      String
+  code        String
+  title       String
+  description String
+  earnedAt    DateTime @default(now())
+  metadata    Json?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, code])
+}
+
+model WeeklyStory {
+  id          String   @id @default(cuid())
+  userId      String?
+  walletId    String
+  weekStart   DateTime
+  weekEnd     DateTime
+  statsJson   Json
+  shareSlug   String?  @unique
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@unique([walletId, weekStart])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model Plan {
+  id                  String   @id @default(cuid())
+  code                String   @unique
+  name                String
+  priceMonthlyUsd     Decimal  @db.Decimal(10, 2)
+  priceAnnualUsd      Decimal? @db.Decimal(10, 2)
+  maxVerifiedWallets  Int
+  maxDailySimulations Int
+  maxGhostWallets     Int
+  maxCapsules         Int
+  priorityQueue       Boolean  @default(false)
+  exportEnabled       Boolean  @default(false)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                 String    @id @default(cuid())
+  userId             String
+  planId             String
+  status             String    @default("ACTIVE")
+  billingInterval    String    @default("MONTHLY")
+  provider           String    @default("SANDBOX")
+  providerSubId      String?
+  currentPeriodStart DateTime  @default(now())
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@index([userId, status])
+}
+
+model UsageCounter {
+  id          String   @id @default(cuid())
+  userId      String
+  metric      String
+  periodKey   String
+  count       Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, metric, periodKey])
+}
+
+model BillingEvent {
+  id             String   @id @default(cuid())
+  provider       String
+  eventType      String
+  idempotencyKey String   @unique
+  payload        Json
+  processedAt    DateTime @default(now())
+}
+
+model ApiRequestLog {
+  id             String   @id @default(cuid())
+  provider       String
+  endpoint       String
+  method         String   @default("GET")
+  statusCode     Int
+  latencyMs      Int
+  cacheHit       Boolean  @default(false)
+  billableCredits Int?
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+
+  @@index([provider, createdAt])
+  @@index([endpoint, createdAt])
+}
+
+model ProviderUsage {
+  id              String   @id @default(cuid())
+  provider        String
+  periodKey       String
+  requestCount    Int      @default(0)
+  cacheHits       Int      @default(0)
+  rateLimitErrors Int      @default(0)
+  estimatedCostUsd Decimal @default(0) @db.Decimal(12, 4)
+  updatedAt       DateTime @updatedAt
+
+  @@unique([provider, periodKey])
+}
+
+model AnalyticsEvent {
+  id             String   @id @default(cuid())
+  userId         String?
+  sessionId      String?
+  visitId        String?
+  interactionKey String?  @unique
+  schemaVersion  Int      @default(2)
+  eventName      String
+  properties     Json?
+  createdAt      DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([eventName, createdAt])
+  @@index([userId, createdAt])
+  @@index([sessionId, createdAt])
+}
+
+model ModerationReport {
+  id          String   @id @default(cuid())
+  reporterId  String?
+  targetType  String
+  targetId    String
+  reason      String
+  status      String   @default("OPEN")
+  resolvedAt  DateTime?
+  createdAt   DateTime @default(now())
+
+  reporter User? @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorUserId String?
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+}
+
+model SystemEvent {
+  id        String   @id @default(cuid())
+  level     String
+  service   String
+  message   String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([level, createdAt])
+}
