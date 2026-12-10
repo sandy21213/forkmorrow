@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "pnpm -r --if-present build",
+    "build:vercel": "pnpm --filter @forkmorrow/database db:generate && mkdir -p apps/web/.prisma/client && find node_modules -name 'libquery_engine-*' -exec cp {} apps/web/.prisma/client/ \\; && pnpm --filter @forkmorrow/api... build && pnpm --filter @forkmorrow/ui build && pnpm --filter @forkmorrow/web build",
     "dev": "pnpm -r --parallel --if-present dev",
     "test": "pnpm --filter @forkmorrow/testing test",
     "test:browser": "pnpm --filter @forkmorrow/testing test:browser",
