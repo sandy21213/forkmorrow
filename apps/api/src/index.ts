@@ -197,14 +197,36 @@ app.get('/ready', async (c) => {
 
 app.get('/api/v1/openapi.json', (c) => c.json(buildOpenApiSpec()));
 
+function resolveChallengeOrigin(c: { req: { header: (name: string) => string | undefined } }): {
+  domain: string;
+  uri: string;
+} {
+  const originHeader = c.req.header('origin');
+  if (originHeader) {
+    try {
+      const parsed = new URL(originHeader);
+      return { domain: parsed.host, uri: parsed.origin };
+    } catch {
+      // fall through
+    }
+  }
+  const forwardedHost = c.req.header('x-forwarded-host') || c.req.header('host');
+  if (forwardedHost && !forwardedHost.startsWith('localhost:')) {
+    const proto = c.req.header('x-forwarded-proto') || 'https';
+    return { domain: forwardedHost, uri: `${proto}://${forwardedHost}` };
+  }
+  const fallback = new URL(env.APP_URL);
+  return { domain: fallback.host, uri: fallback.origin };
+}
+
 // ---------------- AUTH & PRIVACY SETTINGS ----------------
 app.post('/api/v1/auth/challenge', async (c) => {
   const body = await c.req.json();
   const parsed = z.object({ address: z.string().min(32).max(64) }).safeParse(body);
   if (!parsed.success) return c.json({ error: 'Invalid wallet address' }, 400);
 
-  const domain = new URL(env.APP_URL).host;
-  const challenge = createWalletChallenge(parsed.data.address, domain, 5 * 60_000, env.APP_URL);
+  const { domain, uri } = resolveChallengeOrigin(c);
+  const challenge = createWalletChallenge(parsed.data.address, domain, 5 * 60_000, uri);
   await prisma.walletChallenge.create({
     data: {
       address: challenge.address,
@@ -4739,8 +4761,8 @@ app.post('/api/v1/wallets/link/challenge', async (c) => {
     );
   }
 
-  const domain = new URL(env.APP_URL).host;
-  const baseChallenge = createWalletChallenge(address, domain, 5 * 60_000, env.APP_URL);
+  const { domain, uri } = resolveChallengeOrigin(c);
+  const baseChallenge = createWalletChallenge(address, domain, 5 * 60_000, uri);
   const linkMessage = `${baseChallenge.message}\nAction: Link wallet to Forkmorrow account\nTargetAccount: ${caller.userId}\nNetwork: ${network}`;
 
   const created = await prisma.walletChallenge.create({
