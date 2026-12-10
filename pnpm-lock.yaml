@@ -72,6 +72,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@forkmorrow/api':
+        specifier: workspace:*
+        version: link:../api
       '@forkmorrow/ui':
         specifier: workspace:*
         version: link:../../packages/ui

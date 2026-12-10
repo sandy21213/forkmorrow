@@ -5183,7 +5183,12 @@ app.get('/api/v1/wallets/overview', async (c) => {
 export { app };
 
 const port = env.PORT;
-if (process.env.VITEST !== 'true' && process.env.FORKMORROW_NO_LISTEN !== '1') {
+if (
+  process.env.VITEST !== 'true' &&
+  process.env.FORKMORROW_NO_LISTEN !== '1' &&
+  !process.env.NEXT_RUNTIME &&
+  !process.env.VERCEL
+) {
   console.log(`[forkmorrow-api] Listening on http://localhost:${port}`);
   serve({ fetch: app.fetch, port });
 }

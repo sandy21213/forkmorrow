@@ -3,8 +3,13 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   transpilePackages: ['@forkmorrow/ui'],
+  serverExternalPackages: ['@prisma/client', 'prisma'],
   async rewrites() {
-    const apiUrl = process.env.API_URL || 'http://localhost:4000';
+    // On Vercel (or when API_URL is unset), Next.js route handlers serve /api/v1/*, /health, and /ready directly.
+    if (process.env.VERCEL || !process.env.API_URL) {
+      return [];
+    }
+    const apiUrl = process.env.API_URL;
     return [
       {
         source: '/api/v1/:path*',
