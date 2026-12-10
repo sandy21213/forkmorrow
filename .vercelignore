@@ -1,0 +1,14 @@
+node_modules
+.next
+.next-test
+dist
+build
+coverage
+.env
+.env.local
+.env.*.local
+.neon
+.artifacts
+*.webm
+*.mp4
+*.tsbuildinfo
