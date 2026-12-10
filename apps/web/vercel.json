@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../.. && pnpm --filter @forkmorrow/database db:generate && pnpm --filter @forkmorrow/api... build && pnpm --filter @forkmorrow/ui build && pnpm --filter @forkmorrow/web build"
+  "buildCommand": "cd ../.. && pnpm --filter @forkmorrow/database db:generate && mkdir -p apps/web/.prisma/client && find node_modules -name 'libquery_engine-*' -exec cp {} apps/web/.prisma/client/ \\; && pnpm --filter @forkmorrow/api... build && pnpm --filter @forkmorrow/ui build && pnpm --filter @forkmorrow/web build"
 }

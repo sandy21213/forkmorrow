@@ -13,5 +13,6 @@ Thumbs.db
 .neon/
 .neon
 .artifacts/
+.prisma/
 *.webm
 *.mp4
