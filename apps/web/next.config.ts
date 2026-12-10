@@ -5,7 +5,8 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@forkmorrow/ui'],
   serverExternalPackages: ['@prisma/client', 'prisma'],
   outputFileTracingIncludes: {
-    '/*': ['./.prisma/client/**/*'],
+    '/**/*': ['./.prisma/client/**/*'],
+    '/api/**/*': ['./.prisma/client/**/*'],
   },
   async rewrites() {
     // On Vercel (or when API_URL is unset), Next.js route handlers serve /api/v1/*, /health, and /ready directly.
