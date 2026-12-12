@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useDemoUniverse } from '@/lib/useDemoUniverse';
+import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
 import { PublicNav } from '@/components/Shell';
 import { CoinGeckoAttribution } from '@/components/CoinGeckoAttribution';
@@ -44,34 +45,6 @@ import {
 } from 'lucide-react';
 
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
-
-interface DemoEvent {
-  id: string;
-  eventIdentity?: string | null;
-  sequenceIndex: number;
-  slot: string;
-  blockTime?: string | null;
-  actionType: string;
-  protocolSlug?: string | null;
-  status: string;
-  evidenceLevel: EvidenceLevelType;
-  inputAssetsJson?: Record<string, string> | null;
-  outputAssetsJson?: Record<string, string> | null;
-  decimalsByMintJson?: Record<string, number> | null;
-  feeLamports?: string;
-  notes: string | null;
-  valuationUsd: string | null;
-}
-
-interface DemoBranch {
-  id: string;
-  name: string;
-  isBaseline: boolean;
-  initialBalancesJson?: Record<string, string> | null;
-  continuationPolicy: string;
-  evidenceLevel: EvidenceLevelType;
-  events: DemoEvent[];
-}
 
 export default function DemoPage() {
   const [amountInput, setAmountInput] = useState('2');
@@ -128,30 +101,13 @@ export default function DemoPage() {
     }
   }, []);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['demo-universe'],
-    queryFn: async () => {
-      const res = await fetch('/api/v1/demo/universe');
-      if (!res.ok) throw new Error('Failed to load demo universe');
-      return res.json() as Promise<{
-        universe: {
-          id: string;
-          name: string;
-          description: string;
-          wallet: { address: string };
-          decimalsByMint?: Record<string, number>;
-          branches: DemoBranch[];
-        };
-      }>;
-    },
-  });
-
+  const { data, isLoading, isError, refetch } = useDemoUniverse();
   const universe = data?.universe;
   const branches = useMemo(
     () =>
       orderGuidedBranches(
         (universe?.branches ?? []) as unknown as ExplorerBranchRecord[]
-      ) as unknown as DemoBranch[],
+      ) as unknown as NonNullable<typeof universe>['branches'],
     [universe?.branches]
   );
   const baseline = branches.find((b) => b.isBaseline) ?? branches[0];
@@ -624,7 +580,11 @@ export default function DemoPage() {
               </div>
             )}
           </div>
-          {isLoading ? (
+          {isError && !universe ? (
+            <div role="alert" className="p-6 text-fm-ink">
+              The example could not load. <button className="underline" onClick={() => void refetch()}>Try again</button>
+            </div>
+          ) : isLoading ? (
             <div className="flex h-[380px] items-center justify-center rounded-2xl border border-[#2B3340] bg-[#080B10] text-sm font-mono text-[#89919E]">
               Loading Reality Explorer…
             </div>

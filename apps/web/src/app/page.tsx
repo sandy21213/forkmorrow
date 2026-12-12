@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useDemoUniverse } from '@/lib/useDemoUniverse';
+import { SalePractice } from '@/components/SalePractice';
 import { PublicNav } from '@/components/Shell';
 import { CoinGeckoAttribution } from '@/components/CoinGeckoAttribution';
 import { ForkAtlasDiagram } from '@/components/ForkAtlasDiagram';
@@ -21,22 +22,7 @@ import { ArrowRight, Clock, Sparkles } from 'lucide-react';
 
 export default function LandingPage() {
   const router = useRouter();
-  const { data } = useQuery({
-    queryKey: ['homepage-demo-universe'],
-    queryFn: async () => {
-      const res = await fetch('/api/v1/demo/universe');
-      if (!res.ok) throw new Error('Demo unavailable');
-      return res.json() as Promise<{
-        universe: {
-          id: string;
-          decimalsByMint?: Record<string, number>;
-          branches: BranchRecord[];
-        };
-      }>;
-    },
-    retry: 1,
-  });
-
+  const { data } = useDemoUniverse();
   const isLiveDemo = Boolean(data?.universe?.branches?.length);
   const branches = isLiveDemo
     ? (orderGuidedBranches(
@@ -55,6 +41,7 @@ export default function LandingPage() {
     selectedDecision
   );
   const activeBranch = resolvedBranch.branch;
+  const recorded = branches.find(branch => branch.isBaseline) as ExplorerBranchRecord | undefined;
   const immediateParent =
     (branches as unknown as ExplorerBranchRecord[]).find(
       (b) => b.id === activeBranch?.parentBranchId
@@ -153,46 +140,14 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Recorded History Ledger */}
-        <section className="border-t border-fm-divider bg-fm-panel py-14 sm:py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 grid gap-8 md:grid-cols-[0.4fr_1fr] items-start">
-            <div className="text-sm font-semibold text-fm-muted">
-              The recorded trade
-            </div>
-            <div className="space-y-5">
-              <h2 className="font-serif text-2xl sm:text-4xl font-normal tracking-tight text-fm-ink">
-                One recorded path: 10 SOL into 52M BONK, then sold four days later.
-              </h2>
-              <p className="text-base text-fm-muted max-w-2xl leading-relaxed">
-                On March 2, 2024, this wallet swapped 10 SOL for 52M BONK on Jupiter, then sold all
-                52M BONK on March 6 for 1,612 USDC on Raydium.
-              </p>
-              <div className="grid sm:grid-cols-3 gap-5 pt-2 tabular-nums">
-                <div className="border-t border-fm-divider pt-3">
-                  <div className="text-xs text-fm-muted">Opening balance</div>
-                  <div className="text-lg font-mono font-bold text-fm-ink mt-1">15.00 SOL</div>
-                </div>
-                <div className="border-t border-fm-divider pt-3">
-                  <div className="text-xs text-fm-muted">Mar 2 · Purchase</div>
-                  <div className="text-lg font-mono font-bold text-fm-ink mt-1">10 SOL → 52M BONK</div>
-                </div>
-                <div className="border-t border-fm-divider pt-3">
-                  <div className="text-xs text-fm-muted">Mar 6 · Later sale</div>
-                  <div className="text-lg font-mono font-bold text-fm-ink mt-1">52M BONK → 1,612 USDC</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* Later Event Chapter - strictly respects visitor reveal decision */}
         <section
           id="consequences-chapter"
-          className="border-t border-fm-divider bg-fm-page py-14 sm:py-16"
+          className="scroll-mt-16 border-t border-fm-divider bg-fm-page py-14 sm:py-16"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 grid gap-8 md:grid-cols-[0.4fr_1fr] items-start">
             <div className="text-sm font-semibold text-fm-muted">
-              The later sale
+              Practice with the trade
             </div>
             {showChapterConsequence ? (
               <div className="space-y-4">
@@ -207,6 +162,7 @@ export default function LandingPage() {
                     {activeConsequence.coverageNote}
                   </p>
                 )}
+                {recorded && <SalePractice key={selectedDecision} baseline={recorded} decimalsByMint={decimalsByMint} />}
               </div>
             ) : (
               <div className="space-y-4">
@@ -214,9 +170,8 @@ export default function LandingPage() {
                   Could the later sale still go through?
                 </h2>
                 <p className="text-base text-fm-muted max-w-2xl leading-relaxed">
-                  On March 6, 2024, the recorded wallet sold 52M BONK for 1,612 USDC on Raydium.
-                  Depending on your chosen purchase size and replay policy, changing the earlier buy
-                  can block, resize, or skip that later sale.
+                  The later sale still asks for the original number of tokens. Change the purchase
+                  above, predict the outcome, then test the balance yourself with two sliders.
                 </p>
                 <button
                   type="button"

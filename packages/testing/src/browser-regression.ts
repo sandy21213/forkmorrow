@@ -151,7 +151,7 @@ async function main() {
     });
 
     console.log('[browser-regression] 1. Visiting / at 390px with delayed demo API...');
-    await page.goto(`${WEB_URL}/`, { waitUntil: 'load' });
+    await page.goto(`${WEB_URL}/`, { waitUntil: 'domcontentloaded' });
 
     assert.equal(
       assetFailures.length,
@@ -196,14 +196,25 @@ async function main() {
 
     console.log('[browser-regression] 2. Testing Strict -> Hold -> Skip reveal & switch...');
     // Reveal Strict
+    await explorer.getByRole('button', { name: 'Blocked', exact: true }).click();
     await explorer.locator('button:visible', { hasText: 'Follow the later sale' }).click();
+    await explorer.getByText('Correct prediction').waitFor();
+    const practice = chapter3.getByRole('region', { name: 'Practice sizing a sale' });
+    await practice.getByText(/Short by 26M BONK/).waitFor();
+    await page.screenshot({ path: `${ARTIFACT_DIR}/atlas-home-after-reveal-390.png`, fullPage: false });
+    await practice.getByRole('button', { name: 'Match sale to purchase' }).click();
+    await practice.getByText(/Exact match/).waitFor();
+    await practice.getByRole('slider', { name: 'Tokens bought' }).press('End');
+    await practice.getByText(/26M BONK left/).waitFor();
     await explorer.locator('p:visible', { hasText: /Under Strict Replay/ }).waitFor({ state: 'visible' });
     await chapter3.getByText(/Under Strict Replay/).first().waitFor({ state: 'visible' });
     assert.ok((await chapter3.innerText()).includes('52M BONK'));
-    await page.screenshot({ path: `${ARTIFACT_DIR}/atlas-home-after-reveal-390.png`, fullPage: false });
+    await page.screenshot({ path: `${ARTIFACT_DIR}/atlas-sale-practice-390.png`, fullPage: false });
 
     // Switch to Hold: Strict explanation must vanish immediately from both Explorer & Chapter 03
     await explorer.locator('button:visible', { hasText: 'Try 5 SOL · Hold' }).click();
+    assert.equal(await practice.count(), 0);
+    assert.equal(await explorer.getByText('Correct prediction').count(), 0);
     await chapter3.getByText('Could the later sale still go through?').waitFor({ state: 'visible' });
     assert.ok(!(await explorer.innerText()).includes('Under Strict Replay'));
     assert.ok(!(await chapter3.innerText()).includes('Under Strict Replay'));
@@ -228,7 +239,7 @@ async function main() {
     await explorer.locator('button:visible', { hasText: 'Try 5 SOL · Strict' }).click();
     await page.getByRole('link', { name: 'Open full demo' }).first().click();
 
-    await page.waitForURL(/\/demo\?/);
+    await page.waitForURL(/\/demo\?/, { waitUntil: 'commit' });
     const demoUrl1 = new URL(page.url());
     assert.equal(demoUrl1.searchParams.get('reality'), 'BUY_LESS_STRICT');
     assert.equal(demoUrl1.searchParams.get('event'), '1');

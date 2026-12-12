@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -40,8 +40,6 @@ function deriveStoryTitle(u: UniverseListItem): string {
   const isGenericName = /^(Alternate Universe|Forked Universe|Universe #|Timeline #)/i.test(u.name.trim());
   const alt = u.branches.find((b) => !b.isBaseline) ?? u.branches[0];
   if (isGenericName && alt?.name) {
-    if (/50%\s*BONK/i.test(alt.name)) return 'Bought 5 SOL of BONK instead of 10';
-    if (/Skip/i.test(alt.name)) return 'Skipped the BONK purchase';
     return alt.name;
   }
   return u.name;
@@ -53,30 +51,16 @@ function MultiverseLibraryInner() {
   const { wallets, viewedAddress, openWalletPicker, session } = useWalletWorkspace();
 
   const urlWallet = searchParams.get('wallet');
-  const [selectedWalletFilter, setSelectedWalletFilter] = useState<string>(
-    urlWallet ?? viewedAddress ?? 'ALL',
-  );
+  const selectedWalletFilter = urlWallet || viewedAddress || 'ALL';
+  const [search, setSearch] = useState('');
   const [sectionTab, setSectionTab] = useState<'SAVED' | 'EXAMPLES'>('SAVED');
   const [forkPromptOpen, setForkPromptOpen] = useState(false);
 
-  useEffect(() => {
-    if (urlWallet) {
-      setSelectedWalletFilter(urlWallet);
-    } else if (viewedAddress && selectedWalletFilter === 'ALL') {
-      setSelectedWalletFilter(viewedAddress);
-    }
-  }, [urlWallet, viewedAddress]);
-
   const handleWalletFilterChange = (nextFilter: string) => {
-    setSelectedWalletFilter(nextFilter);
     const params = new URLSearchParams(searchParams.toString());
-    if (nextFilter === 'ALL') {
-      params.delete('wallet');
-    } else {
-      params.set('wallet', nextFilter);
-    }
+    params.set('wallet', nextFilter);
     const qs = params.toString();
-    router.replace(qs ? `/app/multiverse?${qs}` : '/app/multiverse', { scroll: false });
+    router.push(qs ? `/app/multiverse?${qs}` : '/app/multiverse', { scroll: false });
   };
 
   const { data, isLoading, isError, refetch } = useQuery<{ universes: UniverseListItem[] }>({
@@ -111,7 +95,12 @@ function MultiverseLibraryInner() {
     return personalUniverses.filter((u) => u.wallet?.address === selectedWalletFilter);
   }, [personalUniverses, selectedWalletFilter]);
 
-  const continueTarget = filteredPersonal[0] ?? null;
+  const query = search.trim().toLowerCase();
+  const matches = filteredPersonal.filter(story =>
+    [deriveStoryTitle(story), story.name, story.wallet.address, walletNicknameMap.get(story.wallet.address)]
+      .some(value => value?.toLowerCase().includes(query))
+  );
+  const continueTarget = query ? null : filteredPersonal[0];
 
   const uniqueTimelineWallets = useMemo(() => {
     const seen = new Map<string, string>();
@@ -409,7 +398,16 @@ function MultiverseLibraryInner() {
         )
       ) : (
         <div className="divide-y divide-fm-divider border-t border-b border-fm-divider">
-          {filteredPersonal.map((u) => {
+          <label className="block py-3 text-sm font-semibold">
+            Search saved stories
+            <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+              placeholder="Title, wallet nickname or address"
+              className="mt-2 block w-full rounded-lg border border-fm-divider bg-fm-panel px-3 min-h-11 text-base font-normal"/>
+          </label>
+          {matches.length === 0 && (
+            <p className="py-4 text-fm-muted">No matching stories. <button type="button" className="underline" onClick={() => setSearch('')}>Clear search</button></p>
+          )}
+          {matches.map((u) => {
             const walletLabel =
               walletNicknameMap.get(u.wallet?.address) ??
               formatShortWallet(u.wallet?.address ?? '');

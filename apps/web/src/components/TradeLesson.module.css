@@ -1,0 +1,50 @@
+.lesson { scroll-margin-top: 84px; }
+.spread, .controls { display:grid; align-items:center; grid-template-columns: .93fr 1.07fr; gap:clamp(32px,6vw,92px); }
+.spread { padding: 16px 0 48px; }
+.lesson h1 { font: 400 clamp(60px,6.5vw,98px)/.98 'Instrument Serif',Georgia,serif; letter-spacing:-.035em; text-wrap: balance; margin:16px 0 22px; }
+.kicker, .axis, .caption { font: 500 12px/1.5 'IBM Plex Mono',monospace; }
+.kicker { text-transform:uppercase; letter-spacing:.1em; color:var(--fm-accent-ink-lime); }
+.intro { font-size:clamp(17px,1.45vw,21px); line-height:1.45; max-width:38ch; }
+.caption, .axis, .hint, .pathLabel span, .metrics dt { color:var(--fm-muted); }
+.caption { margin-top:14px; }
+.drawing { min-width:0; }
+.drawing svg { width:100%; margin:8px 0; }
+.axis, .pathLabel { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.axis { border-bottom:1px solid var(--fm-divider); padding-bottom:10px; margin-bottom:14px; }
+.pathLabel { font-size:14px; font-variant-numeric:tabular-nums; }
+.pathLabel strong { text-align:right; }
+.controls { align-items:start; border-top:1px solid var(--fm-divider); padding-top:28px; }
+.controls h2 { font-size:clamp(22px,2vw,30px); font-weight:700; line-height:1.2; letter-spacing:-.035em; margin:0 0 8px; }
+.controls p { line-height:1.55; }
+.options, .guesses { display:grid; gap:8px; margin:18px 0 8px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.guesses { grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:16px; }
+.lesson button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; font-size:14px; font-weight:600; border-radius:9px; padding:8px; }
+.options button, .guesses button { border:1px solid var(--fm-divider); background:var(--fm-panel); }
+.options button:hover, .guesses button:hover { border-color:var(--fm-focus); }
+.lesson button[aria-pressed=true], .lesson .primary { background:#BDFF69; color:#080B10; border-color:#080B10; }
+.lesson .primary { padding-inline:18px; }
+.lesson .textButton { color:var(--fm-muted); padding-left:0; }
+.lesson .textButton:hover { color:var(--fm-ink); text-decoration:underline; }
+.rules { display:grid; grid-template-columns:auto 1fr; gap:16px; margin-top:20px; }
+.rules dt { color:var(--fm-accent-ink-iris); font-weight:700; }
+.metrics { display:flex; flex-wrap:wrap; gap:18px; font-size:14px; margin-top:12px; }
+.metrics dd { font-weight:700; }
+.actions { display:flex; flex-wrap:wrap; gap:18px; margin-top:14px; }
+@media (prefers-reduced-motion:no-preference) {
+  .arrival { transform-origin:center; transform-box:fill-box; animation:arrive .36s ease-out; }
+  @keyframes arrive { from { opacity:0; transform:scale(2.2); } }
+}
+@media (max-width:950px) {
+  .guesses { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:760px) {
+  .spread,.controls { grid-template-columns:1fr; gap:22px; }
+  .spread { padding:0 0 20px; }
+  .lesson h1 { font-size:clamp(40px,12vw,66px); margin:8px 0 12px; }
+  .caption { margin-top:6px; }
+  .controls { padding-top:20px; gap:12px; }
+  .pathLabel,.axis { font-size:12px; }
+  .drawing svg { max-height:145px; }
+  .options { margin-top:10px; }
+  .lesson button { font-size:13px; }
+}
